@@ -30,6 +30,8 @@ class NotificationMapperXmlTest
         parse("mybatis/notification/NotificationCredentialMapper.xml");
         parse("mybatis/notification/NotificationRecordMapper.xml");
         parse("mybatis/notification/NotificationRecordChannelMapper.xml");
+        parse("mybatis/notification/NotificationQuestionMapper.xml");
+        assertTrue(configuration.hasStatement("com.ruoyi.project.notification.mapper.NotificationQuestionMapper.insert"));
 
         assertTrue(configuration.hasStatement(
                 "com.ruoyi.project.notification.mapper.NotificationChannelMapper.selectEnabledByRouteCodesForUpdate"));

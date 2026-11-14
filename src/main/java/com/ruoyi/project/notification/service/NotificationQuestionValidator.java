@@ -13,6 +13,59 @@ public final class NotificationQuestionValidator
 {
     private NotificationQuestionValidator() { }
 
+    public static void interaction(String type, JsonNode questions, JsonNode context)
+    {
+        questions(questions);
+        if ("QUESTION".equals(type))
+        {
+            if (context != null && !context.isNull()) fail();
+            return;
+        }
+        if (questions.size() != 1) fail();
+        JsonNode question = questions.get(0);
+        if (question.path("multiSelect").asBoolean(false)) fail();
+        if ("PLAN_REVIEW".equals(type))
+        {
+            if (!"plan-review".equals(question.path("intent").path("kind").asText())
+                    || !question.hasNonNull("detail") || question.get("detail").toString().length() > 80000) fail();
+            text(question.path("intent").get("approve"), 1000, true);
+            boolean found = false;
+            for (JsonNode option : question.path("options"))
+                if (option.path("label").asText().equals(question.path("intent").path("approve").asText())) found = true;
+            if (!found || context != null && !context.isNull()) fail();
+        }
+        else if ("APPROVAL".equals(type))
+        {
+            if (!"approval".equals(question.path("id").asText()) || question.path("options").size() != 2
+                    || !"允许一次".equals(question.path("options").get(0).path("label").asText())
+                    || !"拒绝".equals(question.path("options").get(1).path("label").asText())
+                    || context == null || !context.isObject() || !context.path("actionable").isBoolean()
+                    || !context.path("actionable").asBoolean()) fail();
+            text(context.get("toolName"), 200, true);
+            text(context.get("operation"), 12000, true);
+            text(context.get("reason"), 2000, false);
+        }
+        else fail();
+    }
+
+    public static JsonNode answer(String type, JsonNode questions, JsonNode answer)
+    {
+        JsonNode checked = answer(questions, answer);
+        if ("APPROVAL".equals(type))
+        {
+            JsonNode row = checked.path("answers").get(0);
+            if (row.path("selected").size() != 1 || row.has("custom")) fail();
+        }
+        else if ("PLAN_REVIEW".equals(type))
+        {
+            JsonNode row = checked.path("answers").get(0);
+            if (!row.has("custom") && !(row.path("selected").size() == 1
+                    && row.path("selected").get(0).asText().equals(questions.get(0).path("intent").path("approve").asText()))) fail();
+        }
+        else if (!"QUESTION".equals(type)) fail();
+        return checked;
+    }
+
     public static void questions(JsonNode questions)
     {
         if (questions == null || !questions.isArray() || questions.size() < 1 || questions.size() > 50

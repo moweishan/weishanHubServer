@@ -43,4 +43,25 @@ class NotificationQuestionValidatorTest
         JsonNode duplicate = parse("[{\"id\":\"q\",\"question\":\"q\",\"options\":[{\"label\":\"A\"},{\"label\":\"A\"}]}]");
         assertThrows(ServiceException.class, () -> NotificationQuestionValidator.questions(duplicate));
     }
+
+    @Test
+    void approvalRequiresFixedDecisionAndPlanRequiresApprovalOrFeedback() throws Exception
+    {
+        JsonNode approval = parse("[{\"id\":\"approval\",\"question\":\"审批\",\"options\":[{\"label\":\"允许一次\"},{\"label\":\"拒绝\"}]}]");
+        JsonNode context = parse("{\"toolName\":\"pwsh\",\"reason\":\"合成审批\",\"operation\":\"Get-ChildItem\",\"actionable\":true}");
+        NotificationQuestionValidator.interaction("APPROVAL", approval, context);
+        for (String label : new String[] {"允许一次", "拒绝"})
+            NotificationQuestionValidator.answer("APPROVAL", approval, parse("{\"answers\":[{\"id\":\"approval\",\"selected\":[\"" + label + "\"]}]}"));
+        for (String body : new String[] {"{\"answers\":[{\"id\":\"approval\",\"selected\":[]}]}",
+                "{\"answers\":[{\"id\":\"approval\",\"selected\":[],\"custom\":\"允许\"}]}"})
+            assertThrows(ServiceException.class, () -> NotificationQuestionValidator.answer("APPROVAL", approval, parse(body)));
+        assertThrows(ServiceException.class, () -> NotificationQuestionValidator.interaction("APPROVAL", approval, null));
+        ((com.fasterxml.jackson.databind.node.ObjectNode) context).put("actionable", false);
+        assertThrows(ServiceException.class, () -> NotificationQuestionValidator.interaction("APPROVAL", approval, context));
+        JsonNode plan = parse("[{\"id\":\"p\",\"question\":\"审阅\",\"detail\":\"# 计划\",\"intent\":{\"kind\":\"plan-review\",\"approve\":\"同意\"},\"options\":[{\"label\":\"同意\"}]}]");
+        NotificationQuestionValidator.interaction("PLAN_REVIEW", plan, null);
+        NotificationQuestionValidator.answer("PLAN_REVIEW", plan, parse("{\"answers\":[{\"id\":\"p\",\"selected\":[],\"custom\":\"请拆分步骤\"}]}"));
+        assertThrows(ServiceException.class, () -> NotificationQuestionValidator.answer("PLAN_REVIEW", plan, parse("{\"answers\":[{\"id\":\"p\",\"selected\":[]}]}")));
+        assertThrows(ServiceException.class, () -> NotificationQuestionValidator.interaction("OTHER", questions(), null));
+    }
 }

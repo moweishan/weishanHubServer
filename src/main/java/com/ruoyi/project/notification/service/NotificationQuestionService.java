@@ -46,12 +46,18 @@ public class NotificationQuestionService
         request.setRequestId(request.getRequestId().trim());
         mapper.lockCredential(credential.getCredentialId());
         if (!"CARD".equals(request.getMessageType())) throw new ServiceException("交互问题必须使用 CARD", 400);
-        NotificationQuestionValidator.questions(request.getQuestions());
+        NotificationQuestionValidator.interaction(request.getInteractionType(), request.getQuestions(), request.getContext());
         ArrayList<String> routes = new ArrayList<>(request.getRouteCodes());
         Collections.sort(routes);
         request.setTitle(StringUtils.trimToEmpty(request.getTitle()));
         request.setSummary(StringUtils.trimToNull(request.getSummary()));
         ObjectNode fingerprint = json.valueToTree(request);
+        // 普通问题保持旧版指纹，旧客户端重试不会因新增可选字段产生冲突。
+        if ("QUESTION".equals(request.getInteractionType()))
+        {
+            fingerprint.remove("interactionType");
+            fingerprint.remove("context");
+        }
         fingerprint.set("routeCodes", json.valueToTree(routes));
         String hash = keys.sha256Hex(fingerprint.toString());
         NotificationQuestion existing = mapper.selectByRequest(credential.getCredentialId(), request.getRequestId());
@@ -67,6 +73,8 @@ public class NotificationQuestionService
             question.setRequestId(request.getRequestId());
             question.setContentHash(hash);
             question.setQuestionsJson(request.getQuestions().toString());
+            question.setInteractionType(request.getInteractionType());
+            question.setContextJson(request.getContext() == null ? null : request.getContext().toString());
             question.setInstanceId(request.getInstanceId());
             question.setAgentId(request.getAgentId());
             question.setCallId(request.getCallId());
@@ -98,7 +106,7 @@ public class NotificationQuestionService
         {
             if (!available(record)) throw new ServiceException("通知已撤销或删除", 409);
             if (!"LOCAL".equals(source) && !"REMOTE".equals(source)) throw new ServiceException("答案来源不正确", 400);
-            answer = NotificationQuestionValidator.answer(read(question.getQuestionsJson()), body.get("answer"));
+            answer = NotificationQuestionValidator.answer(question.getInteractionType(), read(question.getQuestionsJson()), body.get("answer"));
             if ("REMOTE".equals(source) && (!"ANSWERED".equals(question.getState()) && !"APPLIED".equals(question.getState())
                     || !answer.equals(read(question.getAnswerJson())))) throw new ServiceException("远程答案不一致", 409);
         }
@@ -135,7 +143,7 @@ public class NotificationQuestionService
         if (answer != null)
         {
             if (!"WAITING".equals(question.getState())) throw new ServiceException("答案已提交或问题已结束，请刷新查看", 409);
-            JsonNode checked = NotificationQuestionValidator.answer(read(question.getQuestionsJson()), answer);
+            JsonNode checked = NotificationQuestionValidator.answer(question.getInteractionType(), read(question.getQuestionsJson()), answer);
             question.setAnswerJson(checked.toString());
             question.setState("ANSWERED");
             question.setSource("REMOTE");
@@ -162,6 +170,8 @@ public class NotificationQuestionService
         ObjectNode view = json.createObjectNode();
         view.put("state", question.getState());
         view.put("source", question.getSource());
+        view.put("interactionType", question.getInteractionType());
+        view.set("context", read(question.getContextJson()));
         view.set("questions", read(question.getQuestionsJson()));
         view.set("answer", read(question.getAnswerJson()));
         return view;

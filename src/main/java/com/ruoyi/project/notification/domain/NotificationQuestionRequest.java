@@ -8,6 +8,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 public class NotificationQuestionRequest extends NotificationAcceptRequest
 {
     private JsonNode questions;
+    private String interactionType = "QUESTION";
+    private JsonNode context;
     @NotBlank @Size(max = 128)
     private String instanceId;
     @Size(max = 128)
@@ -17,6 +19,10 @@ public class NotificationQuestionRequest extends NotificationAcceptRequest
 
     public JsonNode getQuestions() { return questions; }
     public void setQuestions(JsonNode value) { questions = value; }
+    public String getInteractionType() { return interactionType; }
+    public void setInteractionType(String value) { interactionType = value; }
+    public JsonNode getContext() { return context; }
+    public void setContext(JsonNode value) { context = value; }
     public String getInstanceId() { return instanceId; }
     public void setInstanceId(String value) { instanceId = value; }
     public String getAgentId() { return agentId; }

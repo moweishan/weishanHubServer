@@ -14,6 +14,8 @@ weishanHub 的 Java 后端，基于 RuoYi-Vue-fast 3.9.2，采用 Spring Boot 2.
 
 通知详情页的原生问题远程回答接口及增量迁移见 [docs/notification-questions.md](docs/notification-questions.md)。
 
+计划审阅/权限审批配套源码增加了交互类型及审批快照；新版部署前另行执行 `sql/20261114_add_notification_interaction_type.sql`，普通历史问题不变。本轮开发未执行该迁移或部署。
+
 准备 JDK 8 或 17、Maven、MySQL 和 Redis，以下操作均在本仓库根目录执行。
 
 ```powershell

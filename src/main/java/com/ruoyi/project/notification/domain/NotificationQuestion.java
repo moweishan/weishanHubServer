@@ -8,6 +8,8 @@ public class NotificationQuestion
     private String requestId;
     private String contentHash;
     private String questionsJson;
+    private String interactionType = "QUESTION";
+    private String contextJson;
     private String answerJson;
     private String state;
     private String source;
@@ -25,6 +27,10 @@ public class NotificationQuestion
     public void setContentHash(String value) { contentHash = value; }
     public String getQuestionsJson() { return questionsJson; }
     public void setQuestionsJson(String value) { questionsJson = value; }
+    public String getInteractionType() { return interactionType; }
+    public void setInteractionType(String value) { interactionType = value; }
+    public String getContextJson() { return contextJson; }
+    public void setContextJson(String value) { contextJson = value; }
     public String getAnswerJson() { return answerJson; }
     public void setAnswerJson(String value) { answerJson = value; }
     public String getState() { return state; }

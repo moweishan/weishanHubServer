@@ -1,5 +1,7 @@
 # 原生选择与通知交互接口
 
+2026-11-14：第一阶段新增计划审阅和权限审批。部署新版前需另行执行 `sql/20261114_add_notification_interaction_type.sql`；本轮仅开发与隔离测试，未执行迁移或部署。新交互同样沿用下述免登录和权限规则。
+
 在现有通知接口上增加问题批次。先执行 `sql/20261024_add_notification_question.sql`。不影响普通 TEXT/CARD 通知，也不新增后台菜单。前端通知详情页会自动读取交互问题。
 
 ## 插件调用
@@ -7,6 +9,10 @@
 三个接口均使用既有通知调用凭证 `X-Notification-Key`，不是后台 JWT 或企业微信 Secret。只能查询、结束同一凭证创建的问题。生产使用 HTTPS；前缀按部署加 `/prod-api`，本地直连 8080 不加前缀。返回仍是若依 `{code,msg,data}`。
 
 `POST /open/notification-questions`：
+
+可选 `interactionType` 默认为 `QUESTION`。`PLAN_REVIEW` 要求单题、非多选、`intent.kind=plan-review`、有效的 `intent.approve` 选项及计划 `detail`；答案为同意选项或非空 `custom` 修改意见，不支持跳过。`APPROVAL` 要求单题 `id=approval`，固定选项“允许一次”“拒绝”，并携带 `context={toolName,reason,operation,actionable:true}`。审批必须提交恰好一个固定选项，禁止自定义答案或跳过。类型与上下文均持久化；查询详情返回 `interactionType` 和 `context`。调用方不得把凭证或完整私密参数放入操作快照。
+
+最终失败仅使用普通 `/open/notifications` CARD，不创建交互问题、不提供远程重试。审批的 APPLIED 表示原生审批服务实际采用决定，不表示获准操作已经成功执行。
 
 ```json
 {

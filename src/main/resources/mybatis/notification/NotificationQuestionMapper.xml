@@ -7,6 +7,8 @@
     <result property="requestId" column="request_id"/>
     <result property="contentHash" column="content_hash"/>
     <result property="questionsJson" column="questions_json"/>
+    <result property="interactionType" column="interaction_type"/>
+    <result property="contextJson" column="context_json"/>
     <result property="answerJson" column="answer_json"/>
     <result property="state" column="state"/>
     <result property="source" column="source"/>
@@ -25,8 +27,8 @@
   </select>
   <insert id="insert">
     insert into notification_question
-      (record_id, credential_id, request_id, content_hash, questions_json, state, instance_id, agent_id, call_id, create_time, update_time)
-    values (#{recordId}, #{credentialId}, #{requestId}, #{contentHash}, #{questionsJson}, 'WAITING', #{instanceId}, #{agentId}, #{callId}, now(), now())
+      (record_id, credential_id, request_id, content_hash, questions_json, interaction_type, context_json, state, instance_id, agent_id, call_id, create_time, update_time)
+    values (#{recordId}, #{credentialId}, #{requestId}, #{contentHash}, #{questionsJson}, #{interactionType}, #{contextJson}, 'WAITING', #{instanceId}, #{agentId}, #{callId}, now(), now())
   </insert>
   <update id="update">
     update notification_question set state = #{state}, source = #{source}, answer_json = #{answerJson}, update_time = now()

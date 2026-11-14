@@ -95,4 +95,23 @@ class NotificationQuestionServiceTest
         assertThrows(ServiceException.class, () -> service.publicQuestion(token, new NotificationAccessContext(true, true, "Chrome"), answer("B")));
         verify(mapper, never()).update(any());
     }
+
+    @Test
+    void mobileApprovalUsesExistingAccessRulesAndWaitsForNativeReceipt() throws Exception
+    {
+        question.setInteractionType("APPROVAL");
+        question.setQuestionsJson("[{\"id\":\"approval\",\"question\":\"审批\",\"options\":[{\"label\":\"允许一次\"},{\"label\":\"拒绝\"}]}]");
+        question.setContextJson("{\"toolName\":\"pwsh\",\"reason\":\"合成测试\",\"operation\":\"Get-ChildItem\",\"actionable\":true}");
+        JsonNode decision = json.readTree("{\"answers\":[{\"id\":\"approval\",\"selected\":[\"允许一次\"]}]}");
+        assertThrows(ServiceException.class, () -> service.publicQuestion(token, new NotificationAccessContext(false, false, "Chrome"), decision));
+        JsonNode view = service.publicQuestion(token, new NotificationAccessContext(false, false, "MicroMessenger"), decision);
+        assertEquals("APPROVAL", view.path("interactionType").asText());
+        assertEquals("Get-ChildItem", view.path("context").path("operation").asText());
+        assertEquals("ANSWERED", view.path("state").asText());
+        assertThrows(ServiceException.class, () -> service.publicQuestion(token, new NotificationAccessContext(false, false, "MicroMessenger"), decision));
+        JsonNode localReject = json.readTree("{\"answers\":[{\"id\":\"approval\",\"selected\":[\"拒绝\"]}]}");
+        JsonNode receipt = json.createObjectNode().put("state", "APPLIED").put("source", "LOCAL").set("answer", localReject);
+        assertEquals("LOCAL", service.settle("key", "request", receipt).path("source").asText());
+        assertEquals("拒绝", service.poll("key", "request").path("answer").path("answers").get(0).path("selected").get(0).asText());
+    }
 }
