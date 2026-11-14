@@ -42,8 +42,9 @@ public final class NotificationQuestionValidator
                     || context == null || !context.isObject() || !context.path("actionable").isBoolean()
                     || !context.path("actionable").asBoolean()) fail();
             text(context.get("toolName"), 200, true);
-            text(context.get("operation"), 12000, true);
-            text(context.get("reason"), 2000, false);
+            // 调用方按原文发送审批详情，不施加旧版摘要长度限制。
+            text(context.get("operation"), Integer.MAX_VALUE, true);
+            text(context.get("reason"), Integer.MAX_VALUE, false);
         }
         else fail();
     }

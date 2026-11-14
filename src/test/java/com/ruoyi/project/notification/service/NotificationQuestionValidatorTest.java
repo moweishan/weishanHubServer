@@ -64,4 +64,19 @@ class NotificationQuestionValidatorTest
         assertThrows(ServiceException.class, () -> NotificationQuestionValidator.answer("PLAN_REVIEW", plan, parse("{\"answers\":[{\"id\":\"p\",\"selected\":[]}]}")));
         assertThrows(ServiceException.class, () -> NotificationQuestionValidator.interaction("OTHER", questions(), null));
     }
+
+    @Test
+    void approvalAcceptsCompleteOperationAndReasonWithoutSummaryLimits() throws Exception
+    {
+        JsonNode approval = parse("[{\"id\":\"approval\",\"question\":\"审批\",\"options\":[{\"label\":\"允许一次\"},{\"label\":\"拒绝\"}]}]");
+        String operation = String.join("", java.util.Collections.nCopies(1500, "synthetic --password value;"));
+        String reason = String.join("", java.util.Collections.nCopies(500, "完整申请原因"));
+        com.fasterxml.jackson.databind.node.ObjectNode context = json.createObjectNode()
+                .put("toolName", "pwsh").put("actionable", true).put("operation", "Get-ChildItem").put("reason", reason);
+        NotificationQuestionValidator.interaction("APPROVAL", approval, context);
+        context.put("operation", operation);
+        NotificationQuestionValidator.interaction("APPROVAL", approval, context);
+        assertEquals(operation, context.path("operation").asText());
+        assertEquals(reason, context.path("reason").asText());
+    }
 }
