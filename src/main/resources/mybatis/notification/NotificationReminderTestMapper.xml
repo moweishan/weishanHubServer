@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.project.notification.mapper.NotificationReminderTestMapper">
+
+    <resultMap type="com.ruoyi.project.notification.domain.NotificationReminderTestMessage" id="TestMessageResult">
+        <id property="testId" column="test_id"/>
+        <result property="ownerId" column="owner_id"/>
+        <result property="channelId" column="channel_id"/>
+        <result property="title" column="title"/>
+        <result property="detail" column="detail"/>
+        <result property="tokenHash" column="token_hash"/>
+        <result property="tokenCipher" column="token_cipher"/>
+        <result property="detailBaseUrl" column="detail_base_url"/>
+        <result property="status" column="status"/>
+        <result property="wecomMsgId" column="wecom_msg_id"/>
+        <result property="errorMessage" column="error_message"/>
+        <result property="sentAt" column="sent_at"/>
+        <result property="expiresAt" column="expires_at"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectTestMessageVo">
+        select test_id, owner_id, channel_id, title, detail, token_hash, token_cipher, detail_base_url,
+               status, wecom_msg_id, error_message, sent_at, expires_at, create_by, create_time, update_time
+        from notification_reminder_test_message
+    </sql>
+
+    <insert id="insertTestMessage" parameterType="com.ruoyi.project.notification.domain.NotificationReminderTestMessage"
+            useGeneratedKeys="true" keyProperty="testId">
+        insert into notification_reminder_test_message
+        (owner_id, channel_id, title, detail, token_hash, token_cipher, detail_base_url, status,
+         create_by, create_time, update_time)
+        values
+        (#{ownerId}, #{channelId}, #{title}, #{detail}, #{tokenHash}, #{tokenCipher}, #{detailBaseUrl}, 'PENDING',
+         #{createBy}, #{createTime}, #{updateTime})
+    </insert>
+
+    <select id="selectByTokenHash" resultMap="TestMessageResult">
+        <include refid="selectTestMessageVo"/>
+        where token_hash = #{tokenHash}
+    </select>
+
+    <update id="markSuccess">
+        update notification_reminder_test_message
+        set status = 'SUCCESS', wecom_msg_id = #{msgId}, error_message = null,
+            sent_at = #{sentAt}, expires_at = #{expiresAt}, update_time = #{sentAt}
+        where test_id = #{testId} and status = 'PENDING'
+    </update>
+
+    <update id="markFailure">
+        update notification_reminder_test_message
+        set status = 'FAILED', error_message = #{errorMessage}, update_time = #{updateTime}
+        where test_id = #{testId} and status = 'PENDING'
+    </update>
+
+</mapper>

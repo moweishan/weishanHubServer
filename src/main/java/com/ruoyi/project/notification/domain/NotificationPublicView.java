@@ -34,6 +34,12 @@ public class NotificationPublicView
     /** WECHAT：微信/企微 UA 免登录；LOGIN：已登录且有通知记录查询权限 */
     private String accessMode;
 
+    /** 循环确认提醒专属信息；普通通知为空，避免前端误当作交互问题处理 */
+    private NotificationReminderPublicInfo reminder;
+
+    /** 表单草稿测试发送的只读预览；不绑定任何提醒或确认操作 */
+    private boolean preview;
+
     public String getTitle()
     {
         return title;
@@ -122,5 +128,25 @@ public class NotificationPublicView
     public void setAccessMode(String accessMode)
     {
         this.accessMode = accessMode;
+    }
+
+    public NotificationReminderPublicInfo getReminder()
+    {
+        return reminder;
+    }
+
+    public void setReminder(NotificationReminderPublicInfo reminder)
+    {
+        this.reminder = reminder;
+    }
+
+    public boolean isPreview()
+    {
+        return preview;
+    }
+
+    public void setPreview(boolean preview)
+    {
+        this.preview = preview;
     }
 }

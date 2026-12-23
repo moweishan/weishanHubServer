@@ -16,6 +16,8 @@ weishanHub 的 Java 后端，基于 RuoYi-Vue-fast 3.9.2，采用 Spring Boot 2.
 
 计划审阅/权限审批配套源码增加了交互类型及审批快照；新版部署前另行执行 `sql/20261114_add_notification_interaction_type.sql`，普通历史问题不变。本轮开发未执行该迁移或部署。
 
+后台“通知中心 → 定时提醒 / 工作日历”的规则、接口与迁移见 [docs/notification-reminder.md](docs/notification-reminder.md)。新库依次执行 `sql/20261222_add_notification_reminder.sql`、`sql/20261222_add_reminder_recurrence.sql`；已启用第一版的数据库只补第二个重复计划/日历脚本。脚本不在应用启动时自动执行。
+
 准备 JDK 8 或 17、Maven、MySQL 和 Redis，以下操作均在本仓库根目录执行。
 
 ```powershell

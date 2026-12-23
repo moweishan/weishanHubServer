@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.project.notification.mapper.NotificationWorkdayMapper">
+
+    <resultMap type="com.ruoyi.project.notification.domain.NotificationWorkdayException" id="WorkdayResult">
+        <id property="workDate" column="work_date"/>
+        <result property="dayType" column="day_type"/>
+        <result property="label" column="label"/>
+        <result property="source" column="source"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectWorkdayVo">
+        select date_format(work_date, '%Y-%m-%d') as work_date, day_type, label, source,
+               create_by, create_time, update_by, update_time
+        from notification_workday_exception
+    </sql>
+
+    <select id="selectWorkdayList" resultMap="WorkdayResult">
+        <include refid="selectWorkdayVo"/>
+        <where>
+            <if test="year != null">
+                and work_date &gt;= concat(#{year}, '-01-01')
+                and work_date &lt; date_add(concat(#{year}, '-01-01'), interval 1 year)
+            </if>
+        </where>
+        order by work_date
+    </select>
+
+    <select id="selectWorkdayByDate" resultMap="WorkdayResult">
+        <include refid="selectWorkdayVo"/>
+        where work_date = #{workDate}
+    </select>
+
+    <insert id="insertWorkday" parameterType="com.ruoyi.project.notification.domain.NotificationWorkdayException">
+        insert into notification_workday_exception
+        (work_date, day_type, label, source, create_by, create_time, update_by, update_time)
+        values
+        (#{workDate}, #{dayType}, #{label}, #{source}, #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="updateWorkday">
+        update notification_workday_exception
+        set day_type = #{dayType}, label = #{label}, source = #{source},
+            update_by = #{updateBy}, update_time = #{updateTime}
+        where work_date = #{workDate}
+    </update>
+
+    <delete id="deleteWorkday">
+        delete from notification_workday_exception where work_date = #{workDate}
+    </delete>
+
+</mapper>

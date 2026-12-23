@@ -31,6 +31,10 @@ class NotificationMapperXmlTest
         parse("mybatis/notification/NotificationRecordMapper.xml");
         parse("mybatis/notification/NotificationRecordChannelMapper.xml");
         parse("mybatis/notification/NotificationQuestionMapper.xml");
+        parse("mybatis/notification/NotificationReminderMapper.xml");
+        parse("mybatis/notification/NotificationReminderDeliveryMapper.xml");
+        parse("mybatis/notification/NotificationWorkdayMapper.xml");
+        parse("mybatis/notification/NotificationReminderTestMapper.xml");
         assertTrue(configuration.hasStatement("com.ruoyi.project.notification.mapper.NotificationQuestionMapper.insert"));
 
         assertTrue(configuration.hasStatement(
@@ -41,6 +45,24 @@ class NotificationMapperXmlTest
                 "com.ruoyi.project.notification.mapper.NotificationRecordChannelMapper.claimChannel"));
         assertTrue(configuration.hasStatement(
                 "com.ruoyi.project.notification.mapper.NotificationCredentialMapper.selectCredentialByKeyHash"));
+        assertTrue(configuration.hasStatement(
+                "com.ruoyi.project.notification.mapper.NotificationReminderMapper.selectDueReminderIds"));
+        assertTrue(configuration.hasStatement(
+                "com.ruoyi.project.notification.mapper.NotificationReminderDeliveryMapper.claimDelivery"));
+        assertTrue(configuration.hasStatement(
+                "com.ruoyi.project.notification.mapper.NotificationReminderDeliveryMapper.markDeliverySuccess"));
+        assertTrue(configuration.hasStatement(
+                "com.ruoyi.project.notification.mapper.NotificationReminderMapper.advanceOccurrence"));
+        assertTrue(configuration.hasStatement(
+                "com.ruoyi.project.notification.mapper.NotificationReminderDeliveryMapper.confirmRoundDeliveries"));
+        assertTrue(configuration.hasStatement(
+                "com.ruoyi.project.notification.mapper.NotificationWorkdayMapper.selectWorkdayList"));
+        assertTrue(configuration.hasStatement(
+                "com.ruoyi.project.notification.mapper.NotificationReminderMapper.updateEditableConfig"));
+        assertTrue(configuration.hasStatement(
+                "com.ruoyi.project.notification.mapper.NotificationReminderDeliveryMapper.refreshOpenAttemptSnapshots"));
+        assertTrue(configuration.hasStatement(
+                "com.ruoyi.project.notification.mapper.NotificationReminderTestMapper.insertTestMessage"));
     }
 
     private void parse(String resource) throws Exception

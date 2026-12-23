@@ -14,11 +14,20 @@ public class NotificationAccessContext
 
     private final String userAgent;
 
+    private final String username;
+
     public NotificationAccessContext(boolean authenticated, boolean hasQueryPermission, String userAgent)
+    {
+        this(authenticated, hasQueryPermission, userAgent, null);
+    }
+
+    public NotificationAccessContext(boolean authenticated, boolean hasQueryPermission, String userAgent,
+            String username)
     {
         this.authenticated = authenticated;
         this.hasQueryPermission = hasQueryPermission;
         this.userAgent = userAgent;
+        this.username = username;
     }
 
     public boolean isAuthenticated()
@@ -34,5 +43,10 @@ public class NotificationAccessContext
     public String getUserAgent()
     {
         return userAgent;
+    }
+
+    public String getUsername()
+    {
+        return username;
     }
 }

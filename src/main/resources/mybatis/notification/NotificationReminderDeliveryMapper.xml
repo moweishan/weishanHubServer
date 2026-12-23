@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.project.notification.mapper.NotificationReminderDeliveryMapper">
+
+    <resultMap type="com.ruoyi.project.notification.domain.NotificationReminderDelivery" id="DeliveryResult">
+        <id property="deliveryId" column="delivery_id"/>
+        <result property="reminderId" column="reminder_id"/>
+        <result property="sequenceNo" column="sequence_no"/>
+        <result property="roundNo" column="round_no"/>
+        <result property="scheduledAt" column="scheduled_at"/>
+        <result property="tokenHash" column="token_hash"/>
+        <result property="tokenCipher" column="token_cipher"/>
+        <result property="detailBaseUrl" column="detail_base_url"/>
+        <result property="titleSnapshot" column="title_snapshot"/>
+        <result property="detailSnapshot" column="detail_snapshot"/>
+        <result property="deliveryKind" column="delivery_kind"/>
+        <result property="status" column="status"/>
+        <result property="claimToken" column="claim_token"/>
+        <result property="attemptCount" column="attempt_count"/>
+        <result property="errorMessage" column="error_message"/>
+        <result property="wecomMsgId" column="wecom_msg_id"/>
+        <result property="sentAt" column="sent_at"/>
+        <result property="expiresAt" column="expires_at"/>
+        <result property="lastAttemptTime" column="last_attempt_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="ackState" column="ack_state"/>
+        <result property="ackAt" column="ack_at"/>
+        <result property="ackVia" column="ack_via"/>
+        <result property="ackBy" column="ack_by"/>
+        <result property="supersededAt" column="superseded_at"/>
+    </resultMap>
+
+    <sql id="selectDeliveryVo">
+        select delivery_id, reminder_id, sequence_no, round_no, scheduled_at, token_hash, token_cipher,
+               detail_base_url, title_snapshot, detail_snapshot, delivery_kind, status, claim_token, attempt_count, error_message, wecom_msg_id,
+               sent_at, expires_at, last_attempt_time, create_time, update_time,
+               ack_state, ack_at, ack_via, ack_by, superseded_at
+        from notification_reminder_delivery
+    </sql>
+
+    <insert id="insertDelivery" parameterType="com.ruoyi.project.notification.domain.NotificationReminderDelivery"
+            useGeneratedKeys="true" keyProperty="deliveryId">
+        insert into notification_reminder_delivery
+        (reminder_id, sequence_no, round_no, scheduled_at, token_hash, token_cipher, detail_base_url,
+         title_snapshot, detail_snapshot, delivery_kind, status, attempt_count, ack_state, create_time, update_time)
+        values
+        (#{reminderId}, #{sequenceNo}, #{roundNo}, #{scheduledAt}, #{tokenHash}, #{tokenCipher}, #{detailBaseUrl},
+         #{titleSnapshot}, #{detailSnapshot}, 'REMINDER', 'PENDING', 0, 'OPEN', #{createTime}, #{updateTime})
+    </insert>
+
+    <insert id="insertTestDelivery" parameterType="com.ruoyi.project.notification.domain.NotificationReminderDelivery"
+            useGeneratedKeys="true" keyProperty="deliveryId">
+        insert into notification_reminder_delivery
+        (reminder_id, sequence_no, round_no, scheduled_at, token_hash, token_cipher, detail_base_url,
+         title_snapshot, detail_snapshot, delivery_kind, status, claim_token, attempt_count, last_attempt_time,
+         ack_state, create_time, update_time)
+        values
+        (#{reminderId}, #{sequenceNo}, 0, #{scheduledAt}, #{tokenHash}, #{tokenCipher}, #{detailBaseUrl},
+         #{titleSnapshot}, #{detailSnapshot}, 'TEST', 'SENDING', #{claimToken}, 1, #{scheduledAt},
+         'TEST', #{createTime}, #{updateTime})
+    </insert>
+
+    <select id="selectMinSequenceNo" resultType="java.lang.Integer">
+        select min(sequence_no) from notification_reminder_delivery where reminder_id = #{reminderId}
+    </select>
+
+    <select id="selectDeliveryById" parameterType="Long" resultMap="DeliveryResult">
+        <include refid="selectDeliveryVo"/>
+        where delivery_id = #{deliveryId}
+    </select>
+
+    <select id="selectDeliveryByIdForUpdate" parameterType="Long" resultMap="DeliveryResult">
+        <include refid="selectDeliveryVo"/>
+        where delivery_id = #{deliveryId}
+        for update
+    </select>
+
+    <select id="selectDeliveryByTokenHash" parameterType="String" resultMap="DeliveryResult">
+        <include refid="selectDeliveryVo"/>
+        where token_hash = #{tokenHash}
+    </select>
+
+    <select id="selectDeliveriesByReminderId" resultMap="DeliveryResult">
+        <include refid="selectDeliveryVo"/>
+        where reminder_id = #{reminderId}
+        order by sequence_no desc
+        limit #{limit}
+    </select>
+
+    <select id="selectPendingDeliveryIds" resultType="Long">
+        select d.delivery_id
+        from notification_reminder_delivery d
+        join notification_reminder r on r.reminder_id = d.reminder_id
+        where d.status = 'PENDING' and r.status = 'ACTIVE'
+        order by d.delivery_id
+        limit #{limit}
+    </select>
+
+    <update id="claimDelivery">
+        update notification_reminder_delivery d
+        join notification_reminder r on r.reminder_id = d.reminder_id
+        set d.status = 'SENDING', d.claim_token = #{claimToken}, d.attempt_count = d.attempt_count + 1,
+            d.last_attempt_time = #{now}, d.update_time = #{now}
+        where d.delivery_id = #{deliveryId} and d.status = 'PENDING' and d.ack_state = 'OPEN'
+          and r.status = 'ACTIVE' and d.round_no = r.round_no and r.round_state = 'WAITING'
+    </update>
+
+    <update id="markDeliverySuccess">
+        update notification_reminder_delivery
+        set status = 'SUCCESS', claim_token = null, error_message = null, wecom_msg_id = #{msgId},
+            sent_at = #{sentAt}, expires_at = #{expiresAt}, last_attempt_time = #{sentAt}, update_time = #{sentAt}
+        where delivery_id = #{deliveryId} and status = 'SENDING' and claim_token = #{claimToken}
+    </update>
+
+    <update id="markDeliveryFailed">
+        update notification_reminder_delivery
+        set status = 'FAILED', claim_token = null, error_message = #{errorMessage},
+            last_attempt_time = #{now}, update_time = #{now}
+        where delivery_id = #{deliveryId} and status = 'SENDING' and claim_token = #{claimToken}
+    </update>
+
+    <update id="markDeliveryCancelled">
+        update notification_reminder_delivery
+        set status = 'CANCELLED', claim_token = null, error_message = null, update_time = #{now}
+        where delivery_id = #{deliveryId} and status = 'SENDING' and claim_token = #{claimToken}
+    </update>
+
+    <update id="cancelPendingByReminder">
+        update notification_reminder_delivery
+        set status = 'CANCELLED', claim_token = null, error_message = null, update_time = #{now}
+        where reminder_id = #{reminderId} and status = 'PENDING'
+    </update>
+
+    <update id="confirmRoundDeliveries">
+        update notification_reminder_delivery
+        set ack_state = 'CONFIRMED', ack_at = #{ackAt}, ack_via = #{ackVia}, ack_by = #{ackBy},
+            update_time = #{ackAt}
+        where reminder_id = #{reminderId} and round_no = #{roundNo}
+          and status = 'SUCCESS' and ack_state = 'OPEN'
+    </update>
+
+    <update id="supersedeOpenBeforeRound">
+        update notification_reminder_delivery
+        set ack_state = 'SUPERSEDED', superseded_at = #{now}, update_time = #{now}
+        where reminder_id = #{reminderId} and round_no &lt; #{roundNo} and ack_state = 'OPEN'
+    </update>
+
+    <update id="refreshOpenAttemptSnapshots">
+        update notification_reminder_delivery
+        set title_snapshot = #{title}, detail_snapshot = #{detail}, update_time = #{now}
+        where reminder_id = #{reminderId} and round_no = #{roundNo} and ack_state = 'OPEN'
+          and delivery_kind = 'REMINDER' and status in ('PENDING', 'SENDING')
+    </update>
+
+    <update id="recoverSending">
+        update notification_reminder_delivery
+        set status = 'FAILED', claim_token = null, error_message = #{errorMessage},
+            update_time = #{now}
+        where status = 'SENDING'
+    </update>
+
+</mapper>

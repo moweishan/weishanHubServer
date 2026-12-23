@@ -74,6 +74,9 @@ public class NotificationProperties
         /** 每轮最多领取的待发送渠道数 */
         private int batchSize = 20;
 
+        /** 定时提醒计划允许的调度延迟；超过此宽限仍未被调度器领取的计划按错过处理，不补发 */
+        private long reminderGraceMs = 30000L;
+
         /** 发送线程池核心线程数 */
         private int corePoolSize = 2;
 
@@ -106,6 +109,16 @@ public class NotificationProperties
         public int getBatchSize()
         {
             return batchSize;
+        }
+
+        public long getReminderGraceMs()
+        {
+            return reminderGraceMs;
+        }
+
+        public void setReminderGraceMs(long reminderGraceMs)
+        {
+            this.reminderGraceMs = reminderGraceMs;
         }
 
         public void setBatchSize(int batchSize)

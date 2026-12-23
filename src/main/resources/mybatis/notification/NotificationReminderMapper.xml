@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.project.notification.mapper.NotificationReminderMapper">
+
+    <resultMap type="com.ruoyi.project.notification.domain.NotificationReminder" id="ReminderResult">
+        <id property="reminderId" column="reminder_id"/>
+        <result property="channelId" column="channel_id"/>
+        <result property="channelName" column="channel_name"/>
+        <result property="channelRouteCode" column="channel_route_code"/>
+        <result property="ownerId" column="owner_id"/>
+        <result property="title" column="title"/>
+        <result property="detail" column="detail"/>
+        <result property="intervalMinutes" column="interval_minutes"/>
+        <result property="scheduleType" column="schedule_type"/>
+        <result property="scheduleTime" column="schedule_time"/>
+        <result property="scheduleDays" column="schedule_days"/>
+        <result property="detailBaseUrl" column="detail_base_url"/>
+        <result property="firstSendAt" column="first_send_at"/>
+        <result property="nextSendAt" column="next_send_at"/>
+        <result property="lastSentAt" column="last_sent_at"/>
+        <result property="status" column="status"/>
+        <result property="deliverySeq" column="delivery_seq"/>
+        <result property="roundNo" column="round_no"/>
+        <result property="roundState" column="round_state"/>
+        <result property="roundScheduledAt" column="round_scheduled_at"/>
+        <result property="confirmedAt" column="confirmed_at"/>
+        <result property="confirmedVia" column="confirmed_via"/>
+        <result property="confirmedBy" column="confirmed_by"/>
+        <result property="cancelledAt" column="cancelled_at"/>
+        <result property="cancelledBy" column="cancelled_by"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectReminderVo">
+        select reminder_id, channel_id, channel_name, channel_route_code, owner_id, title, detail,
+               interval_minutes, schedule_type, schedule_time, schedule_days, detail_base_url,
+               first_send_at, next_send_at, last_sent_at, status, delivery_seq,
+               round_no, round_state, round_scheduled_at, confirmed_at, confirmed_via, confirmed_by,
+               cancelled_at, cancelled_by, create_by, create_time, update_by, update_time
+        from notification_reminder
+    </sql>
+
+    <!-- 列表只返回调度摘要，不携带正文与确认/取消审计字段；正文仅通过具备 query 权限的详情接口读取。 -->
+    <sql id="selectReminderListVo">
+        select reminder_id, channel_id, channel_name, channel_route_code, owner_id, title,
+               interval_minutes, schedule_type, schedule_time, schedule_days, first_send_at,
+               next_send_at, last_sent_at, status, round_no, round_state, round_scheduled_at,
+               create_by, create_time, update_by, update_time
+        from notification_reminder
+    </sql>
+
+    <insert id="insertReminder" parameterType="com.ruoyi.project.notification.domain.NotificationReminder"
+            useGeneratedKeys="true" keyProperty="reminderId">
+        insert into notification_reminder
+        (channel_id, channel_name, channel_route_code, owner_id, title, detail, interval_minutes,
+         schedule_type, schedule_time, schedule_days, detail_base_url, first_send_at, next_send_at,
+         status, delivery_seq, round_no, round_state, round_scheduled_at, create_by, create_time, update_by, update_time)
+        values
+        (#{channelId}, #{channelName}, #{channelRouteCode}, #{ownerId}, #{title}, #{detail}, #{intervalMinutes},
+         #{scheduleType}, #{scheduleTime}, #{scheduleDays}, #{detailBaseUrl}, #{firstSendAt}, #{nextSendAt},
+         'ACTIVE', 0, 0, 'NONE', null, #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <select id="selectReminderById" parameterType="Long" resultMap="ReminderResult">
+        <include refid="selectReminderVo"/>
+        where reminder_id = #{reminderId}
+    </select>
+
+    <select id="selectReminderByIdForUpdate" parameterType="Long" resultMap="ReminderResult">
+        <include refid="selectReminderVo"/>
+        where reminder_id = #{reminderId}
+        for update
+    </select>
+
+    <select id="selectReminderList" resultMap="ReminderResult">
+        <include refid="selectReminderListVo"/>
+        <where>
+            <if test="ownerId != null">
+                and owner_id = #{ownerId}
+            </if>
+            <if test="query.title != null and query.title != ''">
+                and title like concat('%', #{query.title}, '%')
+            </if>
+            <if test="query.status != null and query.status != ''">
+                and status = #{query.status}
+            </if>
+            <if test="query.channelId != null">
+                and channel_id = #{query.channelId}
+            </if>
+            <if test="query.scheduleType != null and query.scheduleType != ''">
+                and schedule_type = #{query.scheduleType}
+            </if>
+        </where>
+        order by reminder_id desc
+    </select>
+
+    <select id="selectDueReminderIds" resultType="Long">
+        select reminder_id
+        from notification_reminder
+        where status = 'ACTIVE' and next_send_at is not null and next_send_at &lt;= #{now}
+        order by next_send_at, reminder_id
+        limit #{limit}
+    </select>
+
+    <select id="selectActiveReminderIdsByScheduleType" resultType="Long">
+        select reminder_id from notification_reminder
+        where status = 'ACTIVE' and schedule_type = #{scheduleType}
+        order by reminder_id
+    </select>
+
+    <update id="advanceOccurrence">
+        update notification_reminder
+        set next_send_at = #{nextSendAt}, delivery_seq = #{deliverySeq}, round_no = #{roundNo},
+            round_state = #{roundState}, round_scheduled_at = #{roundScheduledAt},
+            update_by = 'scheduler', update_time = #{updateTime}
+        where reminder_id = #{reminderId} and status = 'ACTIVE'
+    </update>
+
+    <update id="rescheduleNext">
+        update notification_reminder
+        set next_send_at = #{nextSendAt}, round_state = #{roundState}, round_scheduled_at = #{roundScheduledAt},
+            update_by = 'scheduler', update_time = #{updateTime}
+        where reminder_id = #{reminderId} and status = 'ACTIVE'
+    </update>
+
+    <update id="confirmRound">
+        update notification_reminder
+        set status = #{status}, round_state = 'CONFIRMED', confirmed_at = #{confirmedAt},
+            confirmed_via = #{confirmedVia}, confirmed_by = #{confirmedBy}, next_send_at = #{nextSendAt},
+            update_by = 'wechat-confirm', update_time = #{updateTime}
+        where reminder_id = #{reminderId} and status = 'ACTIVE'
+    </update>
+
+    <update id="markMissed">
+        update notification_reminder
+        set status = 'MISSED', next_send_at = null, round_state = 'NONE', round_scheduled_at = null,
+            update_by = 'scheduler', update_time = #{updateTime}
+        where reminder_id = #{reminderId} and status = 'ACTIVE'
+    </update>
+
+    <update id="updateReminderContent">
+        update notification_reminder
+        set title = #{title}, detail = #{detail}, update_by = #{updateBy}, update_time = #{updateTime}
+        where reminder_id = #{reminderId} and status = 'ACTIVE' and schedule_type != 'ONCE'
+    </update>
+
+    <update id="updateEditableConfig" parameterType="com.ruoyi.project.notification.domain.NotificationReminder">
+        update notification_reminder
+        set channel_id = #{channelId}, channel_name = #{channelName}, channel_route_code = #{channelRouteCode},
+            title = #{title}, detail = #{detail}, interval_minutes = #{intervalMinutes},
+            schedule_type = #{scheduleType}, schedule_time = #{scheduleTime}, schedule_days = #{scheduleDays},
+            first_send_at = #{firstSendAt}, next_send_at = #{nextSendAt},
+            update_by = #{updateBy}, update_time = #{updateTime}
+        where reminder_id = #{reminderId} and status = 'ACTIVE' and schedule_type != 'ONCE'
+    </update>
+
+    <update id="cancelReminder">
+        update notification_reminder
+        set status = 'CANCELLED', cancelled_at = #{cancelledAt}, cancelled_by = #{cancelledBy},
+            next_send_at = null, update_by = #{cancelledBy}, update_time = #{cancelledAt}
+        where reminder_id = #{reminderId} and status = 'ACTIVE'
+    </update>
+
+    <update id="updateLastSentAt">
+        update notification_reminder
+        set last_sent_at = #{lastSentAt}, update_time = #{updateTime}
+        where reminder_id = #{reminderId}
+    </update>
+
+</mapper>
